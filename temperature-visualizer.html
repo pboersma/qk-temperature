@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temperature Visualizer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ffffff;
+        }
+
+        .upload-section {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .upload-section input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: #4a9eff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .upload-btn:hover {
+            background: #3a8eef;
+        }
+
+        .controls-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #2a2a2a;
+            border-radius: 8px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group input {
+            padding: 8px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+
+        .control-group input:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+
+        .checkbox-control {
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            align-self: end;
+        }
+
+        .checkbox-control label {
+            font-size: 14px;
+            color: #e0e0e0;
+            text-transform: none;
+            letter-spacing: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-control input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            accent-color: #4a9eff;
+            cursor: pointer;
+        }
+
+        .control-group button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .reset-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #666;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #777;
+        }
+
+        .line-controls-header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        #greenLineControls > * {
+            grid-column: 1 / -1;
+        }
+
+        .line-controls-header label {
+            font-size: 12px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .secondary-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #4a9eff;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .secondary-btn:hover {
+            background: #3a8eef;
+        }
+
+        .line-control-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .line-control-row {
+            display: grid;
+            grid-template-columns: minmax(120px, 1fr) 120px auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .line-control-row input {
+            padding: 8px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+
+        .line-control-row input:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+
+        .line-control-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ff4444;
+        }
+
+        .remove-line-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #7a2f2f;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .remove-line-btn:hover {
+            background: #944040;
+        }
+
+        .line-control-empty {
+            color: #888;
+            font-size: 14px;
+            padding: 8px 0;
+        }
+
+        @media (max-width: 700px) {
+            .line-control-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .visualization-container {
+            position: relative;
+            width: 100%;
+            background: #0a0a0a;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .image-wrapper {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+            padding: 20px;
+        }
+
+        .image-container {
+            position: relative;
+            display: inline-block;
+            border: 2px solid white;
+            background: transparent;
+            overflow: visible;
+        }
+
+        .visible-area-border {
+            position: absolute;
+            border: 3px solid #4a9eff;
+            pointer-events: none;
+            z-index: 60;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+
+        .visible-area-border.visible {
+            display: block;
+        }
+
+        .darkening-overlay {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.75);
+            pointer-events: none;
+            z-index: 55;
+            display: none;
+        }
+
+        .darkening-overlay.visible {
+            display: block;
+        }
+
+        .darkening-overlay.top {
+            top: 0;
+            left: 0;
+            width: 100%;
+        }
+
+        .darkening-overlay.bottom {
+            bottom: 0;
+            left: 0;
+            width: 100%;
+        }
+
+        .darkening-overlay.left {
+            left: 0;
+        }
+
+        .darkening-overlay.right {
+            right: 0;
+        }
+
+        .image-container img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            pointer-events: none;
+        }
+
+        .border-handle {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #4a9eff;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: move;
+            z-index: 100;
+            transition: transform 0.2s, background 0.2s;
+            display: none;
+        }
+
+        .border-handle.visible {
+            display: block;
+        }
+
+        .border-handle:hover {
+            transform: scale(1.3);
+            background: #5aaeff;
+        }
+
+        .border-handle.top-left {
+            top: -8px;
+            left: -8px;
+            cursor: nwse-resize;
+        }
+
+        .border-handle.top-right {
+            top: -8px;
+            right: -8px;
+            cursor: nesw-resize;
+        }
+
+        .border-handle.bottom-left {
+            bottom: -8px;
+            left: -8px;
+            cursor: nesw-resize;
+        }
+
+        .border-handle.bottom-right {
+            bottom: -8px;
+            right: -8px;
+            cursor: nwse-resize;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .overlay svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .reference-line {
+            position: absolute;
+            pointer-events: all;
+            width: 12px;
+            margin-left: -6px;
+            z-index: 70;
+        }
+
+        .reference-line.red {
+            border-left: 3.5px dashed #ffff00;
+            height: 100%;
+            top: 0;
+            cursor: move;
+        }
+
+        .reference-line.red:hover {
+            background: rgba(255, 255, 0, 0.1);
+        }
+
+        .reference-line.green {
+            border-left: 3.5px solid #ff4444;
+            height: 100%;
+            top: 0;
+            cursor: move;
+        }
+
+        .reference-line.green:hover {
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .line-label {
+            position: absolute;
+            top: -25px;
+            left: -15px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+            pointer-events: all;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .line-label.red {
+            color: #ffff00;
+        }
+
+        .line-label.green {
+            color: #ff4444;
+        }
+
+        .temp-display {
+            position: absolute;
+            bottom: -25px;
+            left: -30px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #ff4444;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 20px;
+            font-weight: bold;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .temp-input-overlay {
+            position: absolute;
+            top: -25px;
+            left: -40px;
+            background: rgba(0, 0, 0, 0.95);
+            border: 1px solid #ffff00;
+            border-radius: 4px;
+            padding: 4px;
+            display: none;
+            z-index: 200;
+        }
+
+        .temp-input-overlay input {
+            width: 60px;
+            padding: 4px;
+            background: #1a1a1a;
+            border: none;
+            border-radius: 2px;
+            color: #ffff00;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .temp-input-overlay input:focus {
+            outline: 1px solid #4a9eff;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            color: #ff4444;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 300;
+            display: none;
+            white-space: nowrap;
+        }
+
+        i[aria-hidden="true"] {
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Temperature Visualizer</h1>
+        
+        <div class="upload-section">
+            <label for="imageUpload" class="upload-btn"><i class="fa-solid fa-image" aria-hidden="true"></i><span>Upload Image</span></label>
+            <input type="file" id="imageUpload" accept="image/*">
+            <button class="upload-btn" id="rotateImageBtn" style="display: none; margin-left: 10px;"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Rotate 90°</span></button>
+            <button class="upload-btn" id="exportBtn" style="display: none; margin-left: 10px;"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Export Image with Lines</span></button>
+        </div>
+
+        <div class="controls-panel">
+            <div class="control-group">
+                <label>A Temperature</label>
+                <input type="number" id="tempA" value="100" step="0.1">
+            </div>
+            <div class="control-group">
+                <label>B Temperature</label>
+                <input type="number" id="tempB" value="125" step="0.1">
+            </div>
+            <div class="control-group">
+                <label>C Temperature</label>
+                <input type="number" id="tempC" value="180" step="0.1">
+            </div>
+        </div>
+
+        <div class="controls-panel" id="positionControls" style="display: none;">
+            <div class="control-group">
+                <label>Total Width (cm)</label>
+                <input type="number" id="totalWidth" value="50" step="0.1" min="0.1">
+            </div>
+            <div class="control-group">
+                <label>Distance to A (cm)</label>
+                <input type="number" id="distA" value="8.2" step="0.1" min="0">
+            </div>
+            <div class="control-group">
+                <label>Distance to B (cm)</label>
+                <input type="number" id="distB" value="25" step="0.1" min="0">
+            </div>
+            <div class="control-group">
+                <label>Distance to C (cm)</label>
+                <input type="number" id="distC" value="41.75" step="0.1" min="0">
+            </div>
+        </div>
+
+        <div class="controls-panel" id="imageSizeControls" style="display: none;">
+            <div class="control-group">
+                <label>Image Width (px)</label>
+                <input type="number" id="imageWidth" step="1" min="50">
+            </div>
+            <div class="control-group">
+                <label>Image Height (px)</label>
+                <input type="number" id="imageHeight" step="1" min="50">
+            </div>
+        </div>
+
+        <div class="controls-panel" id="greenLineControls" style="display: none;">
+            <div class="line-controls-header">
+                <div class="control-group">
+                    <label>Temperature Lines</label>
+                </div>
+                <button class="secondary-btn" id="addBoundaryLineBtn" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Add Line</span></button>
+            </div>
+            <div class="line-control-list" id="boundaryLineInputs"></div>
+        </div>
+
+        <div class="controls-panel" id="borderControls" style="display: none;">
+            <div class="control-group">
+                <label>Border Left (px)</label>
+                <input type="number" id="borderLeft" value="0" step="1" min="0">
+            </div>
+            <div class="control-group">
+                <label>Border Top (px)</label>
+                <input type="number" id="borderTop" value="0" step="1" min="0">
+            </div>
+            <div class="control-group">
+                <label>Border Right (px)</label>
+                <input type="number" id="borderRight" value="0" step="1" min="0">
+            </div>
+            <div class="control-group">
+                <label>Border Bottom (px)</label>
+                <input type="number" id="borderBottom" value="0" step="1" min="0">
+            </div>
+            <div class="control-group checkbox-control">
+                <label for="lockAspectRatio">
+                    <input type="checkbox" id="lockAspectRatio" checked>
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    <span>Lock Aspect Ratio</span>
+                </label>
+            </div>
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button class="reset-btn" id="resetBorders"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>Reset Borders</span></button>
+            </div>
+        </div>
+
+        <div class="visualization-container">
+            <div class="image-wrapper" id="imageWrapper">
+                <div class="image-container" id="imageContainer">
+                    <img id="uploadedImage" src="" alt="Uploaded image" style="display: none;">
+                    
+                    <!-- Darkening overlays for areas outside border -->
+                    <div class="darkening-overlay top" id="darkenTop"></div>
+                    <div class="darkening-overlay bottom" id="darkenBottom"></div>
+                    <div class="darkening-overlay left" id="darkenLeft"></div>
+                    <div class="darkening-overlay right" id="darkenRight"></div>
+
+                    <!-- Visible area border -->
+                    <div class="visible-area-border" id="visibleBorder"></div>
+
+                    <!-- Border handles -->
+                    <div class="border-handle top-left" id="handleTL"></div>
+                    <div class="border-handle top-right" id="handleTR"></div>
+                    <div class="border-handle bottom-left" id="handleBL"></div>
+                    <div class="border-handle bottom-right" id="handleBR"></div>
+
+                    <!-- Overlay for lines -->
+                    <div class="overlay" id="overlay">
+                        <!-- Reference lines will be added here dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // State management
+        const state = {
+            imageLoaded: false,
+            imageContainer: null,
+            imageElement: null,
+            originalImageSrc: '',
+            rotatedImageCache: {},
+            originalImageIsPortrait: false,
+            imageRotation: 0,
+            lockAspectRatio: true,
+            lockedAspectRatio: null,
+            containerBounds: { left: 0, top: 0, width: 0, height: 0 },
+            borderBounds: { left: 0, top: 0, right: 0, bottom: 0 },
+            referencePoints: [
+                { id: 'A', x: 0.164, temp: 100, element: null },  // 8.2 cm / 50 cm
+                { id: 'B', x: 0.5, temp: 125, element: null },    // 25 cm / 50 cm (middle)
+                { id: 'C', x: 0.835, temp: 180, element: null }   // 41.75 cm / 50 cm
+            ],
+            boundaryLines: [
+                { id: '1', x: 0.25, element: null },
+                { id: '2', x: 0.5, element: null },
+                { id: '3', x: 0.75, element: null }
+            ],
+            dragging: null,
+            draggingBorder: null,
+            editingTemp: null,
+            totalWidth: 50 // Total width in cm
+        };
+
+        const MIN_VISIBLE_SIZE = 50;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            state.imageContainer = document.getElementById('imageContainer');
+            state.imageElement = document.getElementById('uploadedImage');
+            
+            setupImageUpload();
+            setupBorderHandles();
+            setupTemperatureInputs();
+            setupPositionControls();
+            setupImageSizeControls();
+            setupGreenLineControls();
+            setupBorderControls();
+            setupTooltip();
+            setupImageRotation();
+            setupExport();
+        });
+
+        // Image upload handler
+        function setupImageUpload() {
+            const uploadInput = document.getElementById('imageUpload');
+            uploadInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const uploadedImage = new Image();
+                        uploadedImage.onload = () => {
+                            state.originalImageSrc = event.target.result;
+                            state.rotatedImageCache = {};
+                            state.originalImageIsPortrait = uploadedImage.naturalHeight > uploadedImage.naturalWidth;
+                            state.imageRotation = 0;
+                            state.imageElement.style.width = '';
+                            state.imageElement.style.height = '';
+                            updateRotateButton();
+                            loadImageIntoVisualizer(state.originalImageSrc, true);
+                        };
+                        uploadedImage.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function loadImageIntoVisualizer(src, resetBorders = false) {
+            state.imageLoaded = false;
+            state.imageElement.onload = () => {
+                state.imageLoaded = true;
+
+                if (resetBorders) {
+                    state.borderBounds = {
+                        left: 0,
+                        top: 0,
+                        right: 0,
+                        bottom: 0
+                    };
+                }
+
+                initializeContainer();
+                if (state.lockAspectRatio) {
+                    syncLockedAspectRatio();
+                }
+                createReferenceLines();
+                createBoundaryLines();
+
+                document.querySelectorAll('.border-handle').forEach(handle => {
+                    handle.classList.add('visible');
+                });
+                document.getElementById('visibleBorder').classList.add('visible');
+                document.querySelectorAll('.darkening-overlay').forEach(overlay => {
+                    overlay.classList.add('visible');
+                });
+
+                document.getElementById('borderControls').style.display = 'grid';
+                updateBorderInputValues();
+
+                document.getElementById('greenLineControls').style.display = 'grid';
+                updateGreenLineInputValues();
+
+                document.getElementById('positionControls').style.display = 'grid';
+                updatePositionInputValues();
+
+                document.getElementById('imageSizeControls').style.display = 'grid';
+                updateImageSizeInputValues();
+
+                document.getElementById('exportBtn').style.display = 'inline-block';
+                updateRotateButton();
+            };
+
+            state.imageElement.src = src;
+            state.imageElement.style.display = 'block';
+        }
+
+        function setupImageRotation() {
+            const rotateBtn = document.getElementById('rotateImageBtn');
+            rotateBtn.addEventListener('click', async () => {
+                if (!state.originalImageSrc) return;
+
+                rotateBtn.disabled = true;
+                rotateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Rotating...</span>';
+
+                try {
+                    const nextRotation = (state.imageRotation + 90) % 360;
+
+                    if (nextRotation === 0) {
+                        state.imageRotation = 0;
+                        loadImageIntoVisualizer(state.originalImageSrc, true);
+                        return;
+                    }
+
+                    if (!state.rotatedImageCache[nextRotation]) {
+                        state.rotatedImageCache[nextRotation] = await createRotatedImage(
+                            state.originalImageSrc,
+                            nextRotation
+                        );
+                    }
+
+                    state.imageRotation = nextRotation;
+                    loadImageIntoVisualizer(state.rotatedImageCache[nextRotation], true);
+                } catch (error) {
+                    alert('Failed to rotate image');
+                    console.error(error);
+                } finally {
+                    rotateBtn.disabled = false;
+                    updateRotateButton();
+                }
+            });
+        }
+
+        function updateRotateButton() {
+            const rotateBtn = document.getElementById('rotateImageBtn');
+            const shouldShow = Boolean(state.originalImageSrc) && state.originalImageIsPortrait;
+
+            rotateBtn.style.display = shouldShow ? 'inline-block' : 'none';
+            rotateBtn.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Rotate 90°</span>';
+        }
+
+        function createRotatedImage(src, degrees) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const normalizedDegrees = ((degrees % 360) + 360) % 360;
+                    const quarterTurn = normalizedDegrees === 90 || normalizedDegrees === 270;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = quarterTurn ? img.naturalHeight : img.naturalWidth;
+                    canvas.height = quarterTurn ? img.naturalWidth : img.naturalHeight;
+
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        reject(new Error('Canvas context unavailable'));
+                        return;
+                    }
+
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+                    ctx.rotate(normalizedDegrees * Math.PI / 180);
+                    ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.onerror = () => reject(new Error('Image failed to load for rotation'));
+                img.src = src;
+            });
+        }
+
+        // Initialize container bounds
+        function initializeContainer() {
+            if (!state.imageLoaded) return;
+            
+            // Initialize border bounds as offsets from image edges (in pixels)
+            // These represent how much to crop from each side
+            if (state.borderBounds.left === 0 && state.borderBounds.top === 0 && 
+                state.borderBounds.right === 0 && state.borderBounds.bottom === 0) {
+                state.borderBounds = {
+                    left: 0,
+                    top: 0,
+                    right: 0,
+                    bottom: 0
+                };
+            }
+
+            updateImageContainerBounds();
+            updateBorderHandles();
+        }
+
+        // Border handles setup
+        function setupBorderHandles() {
+            const handles = ['handleTL', 'handleTR', 'handleBL', 'handleBR'];
+            handles.forEach(handleId => {
+                const handle = document.getElementById(handleId);
+                handle.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    state.draggingBorder = handleId;
+                    document.addEventListener('mousemove', handleBorderDrag);
+                    document.addEventListener('mouseup', stopBorderDrag);
+                });
+            });
+        }
+
+        function handleBorderDrag(e) {
+            if (!state.draggingBorder || !state.imageLoaded) return;
+
+            const imgRect = state.imageElement.getBoundingClientRect();
+            const x = e.clientX - imgRect.left;
+            const y = e.clientY - imgRect.top;
+            const imgWidth = imgRect.width;
+            const imgHeight = imgRect.height;
+
+            if (state.lockAspectRatio) {
+                state.borderBounds = getLockedBoundsForHandle(state.draggingBorder, x, y, imgWidth, imgHeight);
+            } else {
+                switch (state.draggingBorder) {
+                    case 'handleTL':
+                        state.borderBounds.left = Math.max(0, Math.min(x, imgWidth - state.borderBounds.right - MIN_VISIBLE_SIZE));
+                        state.borderBounds.top = Math.max(0, Math.min(y, imgHeight - state.borderBounds.bottom - MIN_VISIBLE_SIZE));
+                        break;
+                    case 'handleTR':
+                        state.borderBounds.right = Math.max(0, Math.min(imgWidth - x, imgWidth - state.borderBounds.left - MIN_VISIBLE_SIZE));
+                        state.borderBounds.top = Math.max(0, Math.min(y, imgHeight - state.borderBounds.bottom - MIN_VISIBLE_SIZE));
+                        break;
+                    case 'handleBL':
+                        state.borderBounds.left = Math.max(0, Math.min(x, imgWidth - state.borderBounds.right - MIN_VISIBLE_SIZE));
+                        state.borderBounds.bottom = Math.max(0, Math.min(imgHeight - y, imgHeight - state.borderBounds.top - MIN_VISIBLE_SIZE));
+                        break;
+                    case 'handleBR':
+                        state.borderBounds.right = Math.max(0, Math.min(imgWidth - x, imgWidth - state.borderBounds.left - MIN_VISIBLE_SIZE));
+                        state.borderBounds.bottom = Math.max(0, Math.min(imgHeight - y, imgHeight - state.borderBounds.top - MIN_VISIBLE_SIZE));
+                        break;
+                }
+            }
+
+            refreshBorderLayout();
+        }
+
+        function stopBorderDrag() {
+            state.draggingBorder = null;
+            document.removeEventListener('mousemove', handleBorderDrag);
+            document.removeEventListener('mouseup', stopBorderDrag);
+        }
+
+        function updateBorderHandles() {
+            if (!state.imageLoaded) return;
+            
+            const imgRect = state.imageElement.getBoundingClientRect();
+            const rect = state.imageContainer.getBoundingClientRect();
+            
+            // Position handles at the corners of the visible (cropped) area
+            const left = state.borderBounds.left;
+            const top = state.borderBounds.top;
+            const right = state.borderBounds.right;
+            const bottom = state.borderBounds.bottom;
+            
+            document.getElementById('handleTL').style.left = (imgRect.left - rect.left + left - 8) + 'px';
+            document.getElementById('handleTL').style.top = (imgRect.top - rect.top + top - 8) + 'px';
+            
+            document.getElementById('handleTR').style.left = (imgRect.right - rect.left - right - 8) + 'px';
+            document.getElementById('handleTR').style.top = (imgRect.top - rect.top + top - 8) + 'px';
+            
+            document.getElementById('handleBL').style.left = (imgRect.left - rect.left + left - 8) + 'px';
+            document.getElementById('handleBL').style.top = (imgRect.bottom - rect.top - bottom - 8) + 'px';
+            
+            document.getElementById('handleBR').style.left = (imgRect.right - rect.left - right - 8) + 'px';
+            document.getElementById('handleBR').style.top = (imgRect.bottom - rect.top - bottom - 8) + 'px';
+            
+            // Update border and darkening overlays
+            updateBorderVisuals();
+        }
+
+        function updateBorderVisuals() {
+            if (!state.imageLoaded) return;
+            
+            const imgRect = state.imageElement.getBoundingClientRect();
+            const rect = state.imageContainer.getBoundingClientRect();
+            
+            const left = state.borderBounds.left;
+            const top = state.borderBounds.top;
+            const right = state.borderBounds.right;
+            const bottom = state.borderBounds.bottom;
+            
+            // Calculate visible area position relative to container
+            const visibleLeft = imgRect.left - rect.left + left;
+            const visibleTop = imgRect.top - rect.top + top;
+            const visibleWidth = imgRect.width - left - right;
+            const visibleHeight = imgRect.height - top - bottom;
+            
+            // Update visible border
+            const border = document.getElementById('visibleBorder');
+            border.style.left = visibleLeft + 'px';
+            border.style.top = visibleTop + 'px';
+            border.style.width = visibleWidth + 'px';
+            border.style.height = visibleHeight + 'px';
+            
+            // Update darkening overlays
+            // Top overlay - covers entire width at the top
+            const darkenTop = document.getElementById('darkenTop');
+            darkenTop.style.height = visibleTop + 'px';
+            
+            // Bottom overlay - covers entire width at the bottom
+            const darkenBottom = document.getElementById('darkenBottom');
+            darkenBottom.style.height = (rect.height - visibleTop - visibleHeight) + 'px';
+            
+            // Left overlay - covers middle section on the left (between top and bottom)
+            const darkenLeft = document.getElementById('darkenLeft');
+            darkenLeft.style.width = visibleLeft + 'px';
+            darkenLeft.style.top = visibleTop + 'px';
+            darkenLeft.style.height = visibleHeight + 'px';
+            
+            // Right overlay - covers middle section on the right (between top and bottom)
+            const darkenRight = document.getElementById('darkenRight');
+            darkenRight.style.width = (rect.width - visibleLeft - visibleWidth) + 'px';
+            darkenRight.style.top = visibleTop + 'px';
+            darkenRight.style.height = visibleHeight + 'px';
+        }
+
+        function updateBorderInputValues() {
+            if (!state.imageLoaded) return;
+            document.getElementById('borderLeft').value = Math.round(state.borderBounds.left);
+            document.getElementById('borderTop').value = Math.round(state.borderBounds.top);
+            document.getElementById('borderRight').value = Math.round(state.borderBounds.right);
+            document.getElementById('borderBottom').value = Math.round(state.borderBounds.bottom);
+        }
+
+        function refreshBorderLayout() {
+            updateBorderHandles();
+            updateImageContainerBounds();
+            updateAllLines();
+            updateBorderInputValues();
+            updatePositionInputValues();
+        }
+
+        function getCurrentVisibleDimensions(imgWidth, imgHeight, bounds = state.borderBounds) {
+            return {
+                width: imgWidth - bounds.left - bounds.right,
+                height: imgHeight - bounds.top - bounds.bottom
+            };
+        }
+
+        function syncLockedAspectRatio() {
+            if (!state.imageLoaded) return;
+
+            const imgRect = state.imageElement.getBoundingClientRect();
+            const visible = getCurrentVisibleDimensions(imgRect.width, imgRect.height);
+            if (visible.width > 0 && visible.height > 0) {
+                state.lockedAspectRatio = visible.width / visible.height;
+            }
+        }
+
+        function getMinLockedVisibleWidth(ratio) {
+            return Math.max(MIN_VISIBLE_SIZE, MIN_VISIBLE_SIZE * ratio);
+        }
+
+        function getLockedVisibleSize(requestedWidth, requestedHeight, maxAllowedWidth, maxAllowedHeight, ratio) {
+            const maxWidth = Math.min(maxAllowedWidth, maxAllowedHeight * ratio);
+            const minWidth = Math.min(maxWidth, getMinLockedVisibleWidth(ratio));
+            const safeWidth = Math.max(0, requestedWidth);
+            const safeHeight = Math.max(0, requestedHeight);
+
+            let width = Math.min(safeWidth, safeHeight * ratio, maxWidth);
+            if (!Number.isFinite(width) || width <= 0) {
+                width = minWidth;
+            }
+
+            width = Math.max(minWidth, Math.min(width, maxWidth));
+
+            return {
+                width,
+                height: width / ratio
+            };
+        }
+
+        function getLockedBoundsForHandle(handleId, x, y, imgWidth, imgHeight) {
+            const ratio = state.lockedAspectRatio || (imgWidth / imgHeight);
+            const visibleLeft = state.borderBounds.left;
+            const visibleTop = state.borderBounds.top;
+            const visibleRight = imgWidth - state.borderBounds.right;
+            const visibleBottom = imgHeight - state.borderBounds.bottom;
+
+            let anchorX;
+            let anchorY;
+            let requestedWidth;
+            let requestedHeight;
+            let maxAllowedWidth;
+            let maxAllowedHeight;
+
+            switch (handleId) {
+                case 'handleTL':
+                    anchorX = visibleRight;
+                    anchorY = visibleBottom;
+                    requestedWidth = anchorX - x;
+                    requestedHeight = anchorY - y;
+                    maxAllowedWidth = anchorX;
+                    maxAllowedHeight = anchorY;
+                    break;
+                case 'handleTR':
+                    anchorX = visibleLeft;
+                    anchorY = visibleBottom;
+                    requestedWidth = x - anchorX;
+                    requestedHeight = anchorY - y;
+                    maxAllowedWidth = imgWidth - anchorX;
+                    maxAllowedHeight = anchorY;
+                    break;
+                case 'handleBL':
+                    anchorX = visibleRight;
+                    anchorY = visibleTop;
+                    requestedWidth = anchorX - x;
+                    requestedHeight = y - anchorY;
+                    maxAllowedWidth = anchorX;
+                    maxAllowedHeight = imgHeight - anchorY;
+                    break;
+                case 'handleBR':
+                    anchorX = visibleLeft;
+                    anchorY = visibleTop;
+                    requestedWidth = x - anchorX;
+                    requestedHeight = y - anchorY;
+                    maxAllowedWidth = imgWidth - anchorX;
+                    maxAllowedHeight = imgHeight - anchorY;
+                    break;
+                default:
+                    return state.borderBounds;
+            }
+
+            const { width, height } = getLockedVisibleSize(
+                requestedWidth,
+                requestedHeight,
+                maxAllowedWidth,
+                maxAllowedHeight,
+                ratio
+            );
+
+            switch (handleId) {
+                case 'handleTL':
+                    return {
+                        left: anchorX - width,
+                        top: anchorY - height,
+                        right: imgWidth - anchorX,
+                        bottom: imgHeight - anchorY
+                    };
+                case 'handleTR':
+                    return {
+                        left: anchorX,
+                        top: anchorY - height,
+                        right: imgWidth - anchorX - width,
+                        bottom: imgHeight - anchorY
+                    };
+                case 'handleBL':
+                    return {
+                        left: anchorX - width,
+                        top: anchorY,
+                        right: imgWidth - anchorX,
+                        bottom: imgHeight - anchorY - height
+                    };
+                case 'handleBR':
+                    return {
+                        left: anchorX,
+                        top: anchorY,
+                        right: imgWidth - anchorX - width,
+                        bottom: imgHeight - anchorY - height
+                    };
+                default:
+                    return state.borderBounds;
+            }
+        }
+
+        function placeSpanWithinLimit(center, span, limit) {
+            let start = center - span / 2;
+            let end = center + span / 2;
+
+            if (start < 0) {
+                end -= start;
+                start = 0;
+            }
+
+            if (end > limit) {
+                start -= (end - limit);
+                end = limit;
+            }
+
+            return {
+                start: Math.max(0, start),
+                end: Math.min(limit, end)
+            };
+        }
+
+        function applyLockedAspectRatioToBounds(nextBounds, changedField, imgWidth, imgHeight, previousBounds) {
+            const ratio = state.lockedAspectRatio || (imgWidth / imgHeight);
+            const minWidth = getMinLockedVisibleWidth(ratio);
+            const minHeight = minWidth / ratio;
+            const previousCenterX = previousBounds.left + (imgWidth - previousBounds.left - previousBounds.right) / 2;
+            const previousCenterY = previousBounds.top + (imgHeight - previousBounds.top - previousBounds.bottom) / 2;
+
+            if (changedField === 'borderLeft' || changedField === 'borderRight') {
+                const requestedWidth = imgWidth - nextBounds.left - nextBounds.right;
+                const maxVisibleWidth = Math.min(imgWidth, imgHeight * ratio);
+                const visibleWidth = Math.max(minWidth, Math.min(requestedWidth, maxVisibleWidth));
+                const visibleHeight = visibleWidth / ratio;
+
+                if (changedField === 'borderLeft') {
+                    nextBounds.left = Math.max(0, imgWidth - nextBounds.right - visibleWidth);
+                } else {
+                    nextBounds.right = Math.max(0, imgWidth - nextBounds.left - visibleWidth);
+                }
+
+                const verticalSpan = placeSpanWithinLimit(previousCenterY, visibleHeight, imgHeight);
+                nextBounds.top = verticalSpan.start;
+                nextBounds.bottom = imgHeight - verticalSpan.end;
+            } else if (changedField === 'borderTop' || changedField === 'borderBottom') {
+                const requestedHeight = imgHeight - nextBounds.top - nextBounds.bottom;
+                const maxVisibleHeight = Math.min(imgHeight, imgWidth / ratio);
+                const visibleHeight = Math.max(minHeight, Math.min(requestedHeight, maxVisibleHeight));
+                const visibleWidth = visibleHeight * ratio;
+
+                if (changedField === 'borderTop') {
+                    nextBounds.top = Math.max(0, imgHeight - nextBounds.bottom - visibleHeight);
+                } else {
+                    nextBounds.bottom = Math.max(0, imgHeight - nextBounds.top - visibleHeight);
+                }
+
+                const horizontalSpan = placeSpanWithinLimit(previousCenterX, visibleWidth, imgWidth);
+                nextBounds.left = horizontalSpan.start;
+                nextBounds.right = imgWidth - horizontalSpan.end;
+            }
+
+            return nextBounds;
+        }
+
+        function updateImageContainerBounds() {
+            if (!state.imageLoaded) return;
+            
+            const imgRect = state.imageElement.getBoundingClientRect();
+            const rect = state.imageContainer.getBoundingClientRect();
+            
+            // Calculate the visible area (image minus border offsets)
+            const visibleLeft = imgRect.left + state.borderBounds.left;
+            const visibleTop = imgRect.top + state.borderBounds.top;
+            const visibleWidth = imgRect.width - state.borderBounds.left - state.borderBounds.right;
+            const visibleHeight = imgRect.height - state.borderBounds.top - state.borderBounds.bottom;
+            
+            // Store bounds relative to the container for line positioning
+            state.containerBounds = {
+                left: visibleLeft - rect.left,
+                top: visibleTop - rect.top,
+                width: visibleWidth,
+                height: visibleHeight
+            };
+        }
+
+        // Create reference lines (red)
+        function createReferenceLines() {
+            const overlay = document.getElementById('overlay');
+            overlay.innerHTML = '';
+
+            state.referencePoints.forEach(point => {
+                const line = document.createElement('div');
+                line.className = 'reference-line red';
+                line.id = `line-${point.id}`;
+                
+                const label = document.createElement('div');
+                label.className = 'line-label red';
+                label.textContent = point.id;
+                label.addEventListener('click', () => editTemperature(point.id));
+                
+                const tempInput = document.createElement('div');
+                tempInput.className = 'temp-input-overlay';
+                tempInput.id = `temp-input-${point.id}`;
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.value = point.temp;
+                input.step = '0.1';
+                input.addEventListener('blur', () => {
+                    point.temp = parseFloat(input.value) || 0;
+                    tempInput.style.display = 'none';
+                    updateAllLines();
+                });
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        point.temp = parseFloat(input.value) || 0;
+                        tempInput.style.display = 'none';
+                        updateAllLines();
+                    }
+                });
+                tempInput.appendChild(input);
+                
+                line.appendChild(label);
+                line.appendChild(tempInput);
+                
+                // Make yellow reference lines draggable
+                line.addEventListener('mousedown', (e) => {
+                    // Allow clicking on label and input, but not dragging
+                    if (e.target === label || e.target === input || e.target.parentElement === tempInput ||
+                        e.target.closest('.line-label') || e.target.closest('.temp-input-overlay')) {
+                        return;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    state.dragging = point.id;
+                    line.style.opacity = '0.7';
+                    document.addEventListener('mousemove', handleLineDrag);
+                    document.addEventListener('mouseup', stopLineDrag);
+                });
+
+                overlay.appendChild(line);
+                point.element = line;
+            });
+
+            updateAllLines();
+        }
+
+        // Create boundary lines (green)
+        function createBoundaryLines() {
+            const overlay = document.getElementById('overlay');
+
+            document.querySelectorAll('.reference-line.green').forEach(lineElement => {
+                lineElement.remove();
+            });
+
+            state.boundaryLines.forEach(line => {
+                const lineElement = document.createElement('div');
+                lineElement.className = 'reference-line green';
+                lineElement.id = `line-${line.id}`;
+                
+                const label = document.createElement('div');
+                label.className = 'line-label green';
+                label.textContent = line.id;
+                
+                const tempDisplay = document.createElement('div');
+                tempDisplay.className = 'temp-display';
+                tempDisplay.id = `temp-${line.id}`;
+                
+                lineElement.appendChild(label);
+                lineElement.appendChild(tempDisplay);
+                
+                lineElement.addEventListener('mousedown', (e) => {
+                    // Allow clicking on label and tempDisplay, but not dragging
+                    if (e.target === label || e.target === tempDisplay || 
+                        e.target.closest('.line-label') || e.target.closest('.temp-display')) {
+                        return;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    state.dragging = line.id;
+                    lineElement.style.opacity = '0.7';
+                    document.addEventListener('mousemove', handleLineDrag);
+                    document.addEventListener('mouseup', stopLineDrag);
+                });
+
+                lineElement.addEventListener('mouseenter', (e) => {
+                    showTooltip(e, line.id);
+                });
+
+                lineElement.addEventListener('mousemove', (e) => {
+                    if (state.dragging !== line.id) {
+                        showTooltip(e, line.id);
+                    }
+                });
+
+                lineElement.addEventListener('mouseleave', () => {
+                    hideTooltip();
+                });
+
+                overlay.appendChild(lineElement);
+                line.element = lineElement;
+            });
+
+            updateAllLines();
+        }
+
+        function renumberBoundaryLines() {
+            state.boundaryLines.forEach((line, index) => {
+                line.id = String(index + 1);
+            });
+        }
+
+        function getNewBoundaryLineX() {
+            if (state.boundaryLines.length === 0) {
+                return 0.5;
+            }
+
+            const positions = [0, ...state.boundaryLines.map(line => line.x).sort((a, b) => a - b), 1];
+            let largestGap = 0;
+            let midpoint = 0.5;
+
+            for (let i = 0; i < positions.length - 1; i++) {
+                const gap = positions[i + 1] - positions[i];
+                if (gap > largestGap) {
+                    largestGap = gap;
+                    midpoint = positions[i] + gap / 2;
+                }
+            }
+
+            return midpoint;
+        }
+
+        function addBoundaryLine() {
+            state.boundaryLines.push({
+                id: '',
+                x: getNewBoundaryLineX(),
+                element: null
+            });
+
+            renumberBoundaryLines();
+            createBoundaryLines();
+            renderGreenLineControls();
+            updateAllLines();
+        }
+
+        function removeBoundaryLine(lineId) {
+            if (state.dragging === lineId) {
+                stopLineDrag();
+            }
+
+            state.boundaryLines = state.boundaryLines.filter(line => line.id !== lineId);
+            renumberBoundaryLines();
+            hideTooltip();
+            createBoundaryLines();
+            renderGreenLineControls();
+            updateAllLines();
+        }
+
+        // Handle line dragging
+        function handleLineDrag(e) {
+            if (!state.dragging || !state.imageLoaded) return;
+
+            // Update bounds first to ensure they're current
+            updateImageContainerBounds();
+            
+            // Ensure we have valid bounds
+            if (state.containerBounds.width <= 0) {
+                return;
+            }
+            
+            const rect = state.imageContainer.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            
+            // Calculate position relative to visible area
+            // containerBounds.left is relative to the container, and x is also relative to container
+            const relativeX = (x - state.containerBounds.left) / state.containerBounds.width;
+            const clampedX = Math.max(0, Math.min(1, relativeX));
+
+            // Handle yellow reference lines (A, B, C)
+            const point = state.referencePoints.find(p => p.id === state.dragging);
+            if (point) {
+                point.x = clampedX;
+                updateLinePosition(point.element, clampedX);
+                // Update position input values
+                updatePositionInputValues();
+                // Update all lines to recalculate red line temperatures
+                updateAllLines();
+            } else {
+                // Handle red boundary lines (1, 2, 3)
+                const line = state.boundaryLines.find(l => l.id === state.dragging);
+                if (line) {
+                    line.x = clampedX;
+                    updateLinePosition(line.element, clampedX);
+                    updateBoundaryLineTemperature(line.id);
+                    // Update the corresponding temperature input field
+                    const input = document.getElementById(`temp${line.id}`);
+                    if (input) {
+                        const currentTemp = interpolateTemperature(clampedX);
+                        input.value = currentTemp.toFixed(1);
+                    }
+                }
+            }
+        }
+
+        // Update line position based on relative X (0-1) within visible area
+        function updateLinePosition(lineElement, relativeX) {
+            if (!lineElement || !state.imageLoaded) return;
+            
+            // Ensure containerBounds is up to date
+            updateImageContainerBounds();
+            
+            // Position relative to overlay (which is at 0,0 of container)
+            // containerBounds.left is already relative to container
+            const absoluteX = state.containerBounds.left + relativeX * state.containerBounds.width;
+            lineElement.style.left = absoluteX + 'px';
+        }
+
+        function stopLineDrag() {
+            if (state.dragging) {
+                // Reset opacity for all lines
+                document.querySelectorAll('.reference-line').forEach(line => {
+                    line.style.opacity = '';
+                });
+            }
+            state.dragging = null;
+            document.removeEventListener('mousemove', handleLineDrag);
+            document.removeEventListener('mouseup', stopLineDrag);
+        }
+
+        // Edit temperature
+        function editTemperature(pointId) {
+            const point = state.referencePoints.find(p => p.id === pointId);
+            if (!point) return;
+
+            const tempInput = document.getElementById(`temp-input-${pointId}`);
+            if (tempInput) {
+                const input = tempInput.querySelector('input');
+                input.value = point.temp;
+                tempInput.style.display = 'block';
+                input.focus();
+                input.select();
+            }
+        }
+
+        // Temperature interpolation
+        // Handles cases where red lines are before A, between reference points, or after C
+        function interpolateTemperature(x) {
+            if (state.referencePoints.length === 0) {
+                return 0; // No reference points
+            }
+
+            const sortedPoints = [...state.referencePoints].sort((a, b) => a.x - b.x);
+            const firstPoint = sortedPoints[0];
+            const lastPoint = sortedPoints[sortedPoints.length - 1];
+            
+            // If red line is before the first yellow reference point (A)
+            if (x <= firstPoint.x) {
+                return firstPoint.temp;
+            }
+            
+            // If red line is after the last yellow reference point (C)
+            if (x >= lastPoint.x) {
+                return lastPoint.temp;
+            }
+
+            // Red line is between yellow reference points - linear interpolation
+            for (let i = 0; i < sortedPoints.length - 1; i++) {
+                const point1 = sortedPoints[i];
+                const point2 = sortedPoints[i + 1];
+                
+                if (x >= point1.x && x <= point2.x) {
+                    // Avoid division by zero
+                    if (point2.x === point1.x) {
+                        return point1.temp;
+                    }
+                    const t = (x - point1.x) / (point2.x - point1.x);
+                    return point1.temp + t * (point2.temp - point1.temp);
+                }
+            }
+
+            // Fallback (should not reach here, but just in case)
+            return firstPoint.temp;
+        }
+
+        // Update boundary line temperature
+        function updateBoundaryLineTemperature(lineId) {
+            const line = state.boundaryLines.find(l => l.id === lineId);
+            if (!line) return;
+
+            const temp = interpolateTemperature(line.x);
+            const tempDisplay = document.getElementById(`temp-${lineId}`);
+            if (tempDisplay) {
+                tempDisplay.textContent = Math.round(temp) + '°C';
+            }
+        }
+
+        // Update all lines
+        function updateAllLines() {
+            updateImageContainerBounds();
+            
+            // Update reference point positions
+            state.referencePoints.forEach(point => {
+                if (point.element) {
+                    updateLinePosition(point.element, point.x);
+                }
+            });
+            
+            // Update boundary line positions and temperatures
+            state.boundaryLines.forEach(line => {
+                if (line.element) {
+                    updateLinePosition(line.element, line.x);
+                    updateBoundaryLineTemperature(line.id);
+                }
+            });
+            
+            // Update line heights to span visible area
+            const allLines = document.querySelectorAll('.reference-line');
+            allLines.forEach(line => {
+                line.style.top = state.containerBounds.top + 'px';
+                line.style.height = state.containerBounds.height + 'px';
+            });
+            
+            // Update green line temperature inputs
+            updateGreenLineInputValues();
+        }
+
+        // Setup temperature inputs
+        function setupTemperatureInputs() {
+            state.referencePoints.forEach(point => {
+                const input = document.getElementById(`temp${point.id}`);
+                if (input) {
+                    input.value = point.temp;
+                    input.addEventListener('input', (e) => {
+                        point.temp = parseFloat(e.target.value) || 0;
+                        updateAllLines();
+                    });
+                }
+            });
+        }
+
+        // Convert absolute position (cm) to relative position (0-1)
+        // Measurements are relative to the visible area (after borders), not the entire image
+        function cmToRelative(cm) {
+            if (state.totalWidth <= 0) return 0;
+            // Clamp to ensure it's within 0-1 range (relative to visible area)
+            return Math.max(0, Math.min(1, cm / state.totalWidth));
+        }
+
+        // Convert relative position (0-1) to absolute position (cm)
+        // Measurements are relative to the visible area (after borders), not the entire image
+        function relativeToCm(relative) {
+            // relative is already 0-1 within the visible area (containerBounds)
+            return relative * state.totalWidth;
+        }
+
+        // Setup position controls
+        function setupPositionControls() {
+            const totalWidthInput = document.getElementById('totalWidth');
+            const distAInput = document.getElementById('distA');
+            const distBInput = document.getElementById('distB');
+            const distCInput = document.getElementById('distC');
+
+            // Initialize with current values
+            totalWidthInput.value = state.totalWidth;
+            distAInput.value = relativeToCm(state.referencePoints[0].x).toFixed(1);
+            distBInput.value = relativeToCm(state.referencePoints[1].x).toFixed(1);
+            distCInput.value = relativeToCm(state.referencePoints[2].x).toFixed(1);
+
+            // Update positions when total width changes
+            totalWidthInput.addEventListener('input', (e) => {
+                const newWidth = parseFloat(e.target.value) || 50;
+                if (newWidth > 0) {
+                    state.totalWidth = newWidth;
+                    // Recalculate positions based on current distances
+                    updatePositionsFromDistances();
+                }
+            });
+
+            // Update A position
+            distAInput.addEventListener('input', (e) => {
+                const dist = parseFloat(e.target.value) || 0;
+                if (state.totalWidth > 0) {
+                    state.referencePoints[0].x = cmToRelative(dist);
+                    updateAllLines();
+                }
+            });
+
+            // Update B position
+            distBInput.addEventListener('input', (e) => {
+                const dist = parseFloat(e.target.value) || 0;
+                if (state.totalWidth > 0) {
+                    state.referencePoints[1].x = cmToRelative(dist);
+                    updateAllLines();
+                }
+            });
+
+            // Update C position
+            distCInput.addEventListener('input', (e) => {
+                const dist = parseFloat(e.target.value) || 0;
+                if (state.totalWidth > 0) {
+                    state.referencePoints[2].x = cmToRelative(dist);
+                    updateAllLines();
+                }
+            });
+        }
+
+        // Update positions from distance inputs
+        function updatePositionsFromDistances() {
+            const distA = parseFloat(document.getElementById('distA').value) || 0;
+            const distB = parseFloat(document.getElementById('distB').value) || 0;
+            const distC = parseFloat(document.getElementById('distC').value) || 0;
+
+            state.referencePoints[0].x = cmToRelative(distA);
+            state.referencePoints[1].x = cmToRelative(distB);
+            state.referencePoints[2].x = cmToRelative(distC);
+
+            updateAllLines();
+        }
+
+        // Update position input values
+        function updatePositionInputValues() {
+            if (!state.imageLoaded) return;
+            document.getElementById('totalWidth').value = state.totalWidth.toFixed(1);
+            document.getElementById('distA').value = relativeToCm(state.referencePoints[0].x).toFixed(1);
+            document.getElementById('distB').value = relativeToCm(state.referencePoints[1].x).toFixed(1);
+            document.getElementById('distC').value = relativeToCm(state.referencePoints[2].x).toFixed(1);
+        }
+
+        function updateImageSizeInputValues() {
+            if (!state.imageLoaded) return;
+
+            const imageWidthInput = document.getElementById('imageWidth');
+            const imageHeightInput = document.getElementById('imageHeight');
+            const rect = state.imageElement.getBoundingClientRect();
+
+            imageWidthInput.value = Math.round(rect.width);
+            imageHeightInput.value = Math.round(rect.height);
+        }
+
+        function setupImageSizeControls() {
+            const imageWidthInput = document.getElementById('imageWidth');
+            const imageHeightInput = document.getElementById('imageHeight');
+
+            function applyImageSizeFromInputs() {
+                if (!state.imageLoaded) return;
+
+                const width = parseFloat(imageWidthInput.value);
+                const height = parseFloat(imageHeightInput.value);
+
+                if (width > 0) {
+                    state.imageElement.style.width = `${width}px`;
+                }
+
+                if (height > 0) {
+                    state.imageElement.style.height = `${height}px`;
+                }
+
+                if (state.lockAspectRatio) {
+                    syncLockedAspectRatio();
+                }
+
+                refreshBorderLayout();
+                updateImageSizeInputValues();
+            }
+
+            imageWidthInput.addEventListener('input', applyImageSizeFromInputs);
+            imageHeightInput.addEventListener('input', applyImageSizeFromInputs);
+        }
+
+        // Reverse interpolation: find position (x) for a given temperature
+        function findPositionForTemperature(targetTemp) {
+            if (state.referencePoints.length === 0) {
+                return 0.5; // Default to middle if no reference points
+            }
+
+            const sortedPoints = [...state.referencePoints].sort((a, b) => a.x - b.x);
+            const firstPoint = sortedPoints[0];
+            const lastPoint = sortedPoints[sortedPoints.length - 1];
+
+            // If target temp is less than or equal to first point temp, use first position
+            if (targetTemp <= firstPoint.temp) {
+                return firstPoint.x;
+            }
+
+            // If target temp is greater than or equal to last point temp, use last position
+            if (targetTemp >= lastPoint.temp) {
+                return lastPoint.x;
+            }
+
+            // Find the segment where this temperature would occur
+            for (let i = 0; i < sortedPoints.length - 1; i++) {
+                const point1 = sortedPoints[i];
+                const point2 = sortedPoints[i + 1];
+
+                // Check if target temp is within this segment
+                const minTemp = Math.min(point1.temp, point2.temp);
+                const maxTemp = Math.max(point1.temp, point2.temp);
+
+                if (targetTemp >= minTemp && targetTemp <= maxTemp) {
+                    // Linear interpolation: find x where temp = targetTemp
+                    if (point2.temp === point1.temp) {
+                        // Same temperature, use midpoint
+                        return (point1.x + point2.x) / 2;
+                    }
+
+                    // Calculate position using linear interpolation
+                    const t = (targetTemp - point1.temp) / (point2.temp - point1.temp);
+                    return point1.x + t * (point2.x - point1.x);
+                }
+            }
+
+            // Fallback to middle position
+            return 0.5;
+        }
+
+        // Setup green line temperature controls
+        function setupGreenLineControls() {
+            document.getElementById('addBoundaryLineBtn').addEventListener('click', addBoundaryLine);
+            renderGreenLineControls();
+        }
+
+        function renderGreenLineControls() {
+            const container = document.getElementById('boundaryLineInputs');
+            container.innerHTML = '';
+
+            if (state.boundaryLines.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'line-control-empty';
+                emptyState.textContent = 'No temperature lines yet. Add one to start.';
+                container.appendChild(emptyState);
+                return;
+            }
+
+            state.boundaryLines.forEach(line => {
+                const row = document.createElement('div');
+                row.className = 'line-control-row';
+
+                const label = document.createElement('div');
+                label.className = 'line-control-label';
+                label.textContent = `Line ${line.id}`;
+
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.id = `temp${line.id}`;
+                input.step = '0.1';
+                input.value = interpolateTemperature(line.x).toFixed(1);
+                input.addEventListener('input', (e) => {
+                    const targetTemp = parseFloat(e.target.value);
+                    if (!isNaN(targetTemp)) {
+                        line.x = findPositionForTemperature(targetTemp);
+                        updateAllLines();
+                    }
+                });
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'remove-line-btn';
+                removeButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i><span>Remove</span>';
+                removeButton.addEventListener('click', () => removeBoundaryLine(line.id));
+
+                row.appendChild(label);
+                row.appendChild(input);
+                row.appendChild(removeButton);
+                container.appendChild(row);
+            });
+        }
+
+        // Update green line temperature input values
+        function updateGreenLineInputValues() {
+            if (!state.imageLoaded) return;
+            state.boundaryLines.forEach(line => {
+                const input = document.getElementById(`temp${line.id}`);
+                if (input) {
+                    // Show the current interpolated temperature
+                    const currentTemp = interpolateTemperature(line.x);
+                    input.value = currentTemp.toFixed(1);
+                }
+            });
+        }
+
+        // Setup border controls
+        function setupBorderControls() {
+            const borderLeft = document.getElementById('borderLeft');
+            const borderTop = document.getElementById('borderTop');
+            const borderRight = document.getElementById('borderRight');
+            const borderBottom = document.getElementById('borderBottom');
+            const lockAspectRatio = document.getElementById('lockAspectRatio');
+            const resetBtn = document.getElementById('resetBorders');
+
+            function updateBordersFromInputs(e) {
+                if (!state.imageLoaded) return;
+                
+                const imgRect = state.imageElement.getBoundingClientRect();
+                const previousBounds = { ...state.borderBounds };
+                const maxLeft = imgRect.width - MIN_VISIBLE_SIZE;
+                const maxTop = imgRect.height - MIN_VISIBLE_SIZE;
+                const maxRight = imgRect.width - MIN_VISIBLE_SIZE;
+                const maxBottom = imgRect.height - MIN_VISIBLE_SIZE;
+
+                let nextBounds = {
+                    left: Math.max(0, Math.min(parseFloat(borderLeft.value) || 0, maxLeft)),
+                    top: Math.max(0, Math.min(parseFloat(borderTop.value) || 0, maxTop)),
+                    right: Math.max(0, Math.min(parseFloat(borderRight.value) || 0, maxRight)),
+                    bottom: Math.max(0, Math.min(parseFloat(borderBottom.value) || 0, maxBottom))
+                };
+
+                if (state.lockAspectRatio) {
+                    nextBounds = applyLockedAspectRatioToBounds(
+                        nextBounds,
+                        e.target.id,
+                        imgRect.width,
+                        imgRect.height,
+                        previousBounds
+                    );
+                } else {
+                    nextBounds.left = Math.min(nextBounds.left, imgRect.width - nextBounds.right - MIN_VISIBLE_SIZE);
+                    nextBounds.right = Math.min(nextBounds.right, imgRect.width - nextBounds.left - MIN_VISIBLE_SIZE);
+                    nextBounds.top = Math.min(nextBounds.top, imgRect.height - nextBounds.bottom - MIN_VISIBLE_SIZE);
+                    nextBounds.bottom = Math.min(nextBounds.bottom, imgRect.height - nextBounds.top - MIN_VISIBLE_SIZE);
+                }
+
+                state.borderBounds = nextBounds;
+                refreshBorderLayout();
+            }
+
+            borderLeft.addEventListener('input', updateBordersFromInputs);
+            borderTop.addEventListener('input', updateBordersFromInputs);
+            borderRight.addEventListener('input', updateBordersFromInputs);
+            borderBottom.addEventListener('input', updateBordersFromInputs);
+            lockAspectRatio.addEventListener('change', () => {
+                state.lockAspectRatio = lockAspectRatio.checked;
+                if (state.lockAspectRatio) {
+                    syncLockedAspectRatio();
+                }
+            });
+
+            resetBtn.addEventListener('click', () => {
+                state.borderBounds = { left: 0, top: 0, right: 0, bottom: 0 };
+                if (state.lockAspectRatio) {
+                    syncLockedAspectRatio();
+                }
+                refreshBorderLayout();
+            });
+        }
+
+        // Tooltip
+        function setupTooltip() {
+            // Tooltip is already in HTML
+        }
+
+        function showTooltip(e, lineId) {
+            const line = state.boundaryLines.find(l => l.id === lineId);
+            if (!line) return;
+
+            const temp = interpolateTemperature(line.x);
+            const tooltip = document.getElementById('tooltip');
+            tooltip.textContent = `${lineId}: ${temp.toFixed(2)}°C`;
+            tooltip.style.display = 'block';
+            tooltip.style.left = (e.clientX + 10) + 'px';
+            tooltip.style.top = (e.clientY + 10) + 'px';
+        }
+
+        function hideTooltip() {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.style.display = 'none';
+        }
+
+        // Setup export functionality
+        function setupExport() {
+            const exportBtn = document.getElementById('exportBtn');
+            exportBtn.addEventListener('click', exportImage);
+        }
+
+        // Export image with green lines and temperatures
+        function exportImage() {
+            if (!state.imageLoaded || !state.imageElement) {
+                alert('Please upload an image first');
+                return;
+            }
+
+            // Create a canvas
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Get image dimensions
+            const img = state.imageElement;
+            const imgWidth = img.naturalWidth;
+            const imgHeight = img.naturalHeight;
+
+            // Calculate visible area in image coordinates
+            const left = state.borderBounds.left;
+            const top = state.borderBounds.top;
+            const right = state.borderBounds.right;
+            const bottom = state.borderBounds.bottom;
+            
+            // Calculate scale factor from displayed size to natural size
+            const displayedWidth = img.width;
+            const displayedHeight = img.height;
+            const scaleX = imgWidth / displayedWidth;
+            const scaleY = imgHeight / displayedHeight;
+
+            // Visible area in image coordinates
+            const visibleLeft = left * scaleX;
+            const visibleTop = top * scaleY;
+            const visibleWidth = (displayedWidth - left - right) * scaleX;
+            const visibleHeight = (displayedHeight - top - bottom) * scaleY;
+
+            // Set canvas size to visible area
+            canvas.width = visibleWidth;
+            canvas.height = visibleHeight;
+
+            // Draw the visible portion of the image
+            ctx.drawImage(
+                img,
+                visibleLeft, visibleTop, visibleWidth, visibleHeight,  // Source (image coordinates)
+                0, 0, visibleWidth, visibleHeight  // Destination (canvas)
+            );
+
+            // Draw green lines and temperature labels
+            state.boundaryLines.forEach(line => {
+                // Calculate line position in canvas coordinates
+                const lineX = line.x * visibleWidth;
+                const temp = interpolateTemperature(line.x);
+
+                // Draw red line (formerly green)
+                ctx.strokeStyle = '#ff4444';
+                ctx.lineWidth = 3.5;
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(lineX, 0);
+                ctx.lineTo(lineX, visibleHeight);
+                ctx.stroke();
+
+                // Draw temperature label background (only temperature, no line ID)
+                const labelText = `${Math.round(temp)}°C`;
+                ctx.font = 'bold 32px Arial';
+                const textMetrics = ctx.measureText(labelText);
+                const textWidth = textMetrics.width;
+                const textHeight = 36;
+                const padding = 10;
+                
+                // Background rectangle
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                ctx.fillRect(
+                    lineX - textWidth / 2 - padding,
+                    visibleHeight - textHeight - padding - 5,
+                    textWidth + padding * 2,
+                    textHeight + padding * 2
+                );
+
+                // Temperature text
+                ctx.fillStyle = '#ff4444';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(
+                    labelText,
+                    lineX,
+                    visibleHeight - 5
+                );
+            });
+
+            // Convert canvas to blob and download
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    alert('Failed to export image');
+                    return;
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `temperature-visualization-${new Date().getTime()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 'image/png');
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (state.imageLoaded) {
+                // Use requestAnimationFrame to ensure layout is complete
+                requestAnimationFrame(() => {
+                    initializeContainer();
+                    updateAllLines();
+                    updateImageSizeInputValues();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
