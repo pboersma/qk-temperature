@@ -289,10 +289,33 @@
             z-index: 60;
             box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
             display: none;
+            box-sizing: border-box;
         }
 
         .visible-area-border.visible {
             display: block;
+        }
+
+        /* Inside #overlay: below .reference-line (z 70) so lines stay draggable.
+           #overlay has pointer-events: none — children must set auto or they inherit none and never receive clicks. */
+        .visible-zone-drag-layer {
+            position: absolute;
+            display: none;
+            z-index: 1;
+            pointer-events: auto;
+            cursor: move;
+            background: transparent;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .visible-zone-drag-layer.visible {
+            display: block;
+        }
+
+        .visible-zone-drag-layer:active {
+            cursor: grabbing;
         }
 
         .darkening-overlay {
@@ -387,6 +410,7 @@
             width: 100%;
             height: 100%;
             pointer-events: none;
+            z-index: 63;
         }
 
         .overlay svg {
@@ -660,6 +684,7 @@
 
                     <!-- Overlay for lines -->
                     <div class="overlay" id="overlay">
+                        <div class="visible-zone-drag-layer" id="visibleZoneDragLayer" aria-hidden="true"></div>
                         <!-- Reference lines will be added here dynamically -->
                     </div>
                 </div>
@@ -703,6 +728,8 @@
             ],
             dragging: null,
             draggingBorder: null,
+            draggingVisibleZone: false,
+            visibleZoneDragStart: null,
             editingTemp: null,
             totalWidth: 50 // Total width in cm
         };
@@ -716,6 +743,7 @@
             
             setupImageUpload();
             setupBorderHandles();
+            setupVisibleZoneDrag();
             setupTemperatureInputs();
             setupPositionControls();
             setupImageSizeControls();
@@ -778,6 +806,7 @@
                     handle.classList.add('visible');
                 });
                 document.getElementById('visibleBorder').classList.add('visible');
+                document.getElementById('visibleZoneDragLayer').classList.add('visible');
                 document.querySelectorAll('.darkening-overlay').forEach(overlay => {
                     overlay.classList.add('visible');
                 });
@@ -949,6 +978,63 @@
             document.removeEventListener('mouseup', stopBorderDrag);
         }
 
+        function setupVisibleZoneDrag() {
+            const dragLayer = document.getElementById('visibleZoneDragLayer');
+            dragLayer.addEventListener('mousedown', (e) => {
+                if (!state.imageLoaded || e.button !== 0) return;
+                if (e.target.closest('.border-handle')) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                state.draggingVisibleZone = true;
+                state.visibleZoneDragStart = {
+                    clientX: e.clientX,
+                    clientY: e.clientY,
+                    bounds: { ...state.borderBounds }
+                };
+
+                document.addEventListener('mousemove', handleVisibleZoneDrag);
+                document.addEventListener('mouseup', stopVisibleZoneDrag);
+            });
+        }
+
+        function handleVisibleZoneDrag(e) {
+            if (!state.draggingVisibleZone || !state.visibleZoneDragStart || !state.imageLoaded) return;
+
+            const imgRect = state.imageElement.getBoundingClientRect();
+            const imgWidth = imgRect.width;
+            const imgHeight = imgRect.height;
+            const start = state.visibleZoneDragStart.bounds;
+
+            const dx = e.clientX - state.visibleZoneDragStart.clientX;
+            const dy = e.clientY - state.visibleZoneDragStart.clientY;
+
+            const visibleWidth = imgWidth - start.left - start.right;
+            const visibleHeight = imgHeight - start.top - start.bottom;
+
+            let newLeft = start.left + dx;
+            let newTop = start.top + dy;
+
+            newLeft = Math.max(0, Math.min(imgWidth - visibleWidth, newLeft));
+            newTop = Math.max(0, Math.min(imgHeight - visibleHeight, newTop));
+
+            state.borderBounds.left = newLeft;
+            state.borderBounds.right = imgWidth - visibleWidth - newLeft;
+            state.borderBounds.top = newTop;
+            state.borderBounds.bottom = imgHeight - visibleHeight - newTop;
+
+            refreshBorderLayout();
+        }
+
+        function stopVisibleZoneDrag() {
+            if (!state.draggingVisibleZone) return;
+            state.draggingVisibleZone = false;
+            state.visibleZoneDragStart = null;
+            document.removeEventListener('mousemove', handleVisibleZoneDrag);
+            document.removeEventListener('mouseup', stopVisibleZoneDrag);
+        }
+
         function updateBorderHandles() {
             if (!state.imageLoaded) return;
             
@@ -1000,6 +1086,12 @@
             border.style.top = visibleTop + 'px';
             border.style.width = visibleWidth + 'px';
             border.style.height = visibleHeight + 'px';
+
+            const dragLayer = document.getElementById('visibleZoneDragLayer');
+            dragLayer.style.left = visibleLeft + 'px';
+            dragLayer.style.top = visibleTop + 'px';
+            dragLayer.style.width = visibleWidth + 'px';
+            dragLayer.style.height = visibleHeight + 'px';
             
             // Update darkening overlays
             // Top overlay - covers entire width at the top
@@ -1258,7 +1350,7 @@
         // Create reference lines (red)
         function createReferenceLines() {
             const overlay = document.getElementById('overlay');
-            overlay.innerHTML = '';
+            overlay.querySelectorAll('.reference-line').forEach(lineEl => lineEl.remove());
 
             state.referencePoints.forEach(point => {
                 const line = document.createElement('div');
