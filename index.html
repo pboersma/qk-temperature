@@ -505,6 +505,41 @@
         i[aria-hidden="true"] {
             margin-right: 8px;
         }
+
+        .download-section {
+            margin-top: 24px;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .download-section p {
+            margin-bottom: 8px;
+            color: #9a9a9a;
+            font-size: 13px;
+        }
+
+        .download-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 6px 0;
+            background: transparent;
+            color: #9fc7ff;
+            border-radius: 0;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s, opacity 0.2s;
+            opacity: 0.9;
+        }
+
+        .download-link:hover {
+            color: #c2dcff;
+            opacity: 1;
+        }
     </style>
 </head>
 <body>
@@ -630,6 +665,14 @@
                 </div>
             </div>
         </div>
+
+        <div class="download-section">
+            <p>Want to use this locally? Download the standalone HTML tool below.</p>
+            <a class="download-link" id="downloadToolLink" href="./index.html" download="temperature-visualizer.html">
+                <i class="fa-solid fa-download" aria-hidden="true"></i>
+                <span>Download This Tool</span>
+            </a>
+        </div>
     </div>
 
     <div class="tooltip" id="tooltip"></div>
@@ -681,6 +724,7 @@
             setupTooltip();
             setupImageRotation();
             setupExport();
+            setupDownloadLink();
         });
 
         // Image upload handler
@@ -1896,6 +1940,19 @@
         function setupExport() {
             const exportBtn = document.getElementById('exportBtn');
             exportBtn.addEventListener('click', exportImage);
+        }
+
+        function setupDownloadLink() {
+            const downloadLink = document.getElementById('downloadToolLink');
+            if (!downloadLink) return;
+
+            const currentUrl = new URL(window.location.href);
+            currentUrl.hash = '';
+            currentUrl.search = '';
+
+            const fileName = currentUrl.pathname.split('/').pop() || 'temperature-visualizer.html';
+            downloadLink.href = currentUrl.toString();
+            downloadLink.download = fileName;
         }
 
         // Export image with green lines and temperatures
