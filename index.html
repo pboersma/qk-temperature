@@ -575,6 +575,7 @@
             <input type="file" id="imageUpload" accept="image/*">
             <button class="upload-btn" id="rotateImageBtn" style="display: none; margin-left: 10px;"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Rotate 90°</span></button>
             <button class="upload-btn" id="exportBtn" style="display: none; margin-left: 10px;"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Export Image with Lines</span></button>
+            <button class="reset-btn" id="resetAllSettingsBtn" style="display: none; margin-left: 10px;"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Reset Settings</span></button>
         </div>
 
         <div class="controls-panel">
@@ -703,6 +704,28 @@
     <div class="tooltip" id="tooltip"></div>
 
     <script>
+        const SETTINGS_STORAGE_KEY = 'temperature-visualizer-settings-v1';
+        const DEFAULT_REFERENCE_POINTS = [
+            { id: 'A', x: 0.164, temp: 100 },
+            { id: 'B', x: 0.5, temp: 125 },
+            { id: 'C', x: 0.835, temp: 180 }
+        ];
+        const DEFAULT_BOUNDARY_LINES = [
+            { id: '1', x: 0.25 },
+            { id: '2', x: 0.5 },
+            { id: '3', x: 0.75 }
+        ];
+        const DEFAULT_BORDER_BOUNDS = { left: 0, top: 0, right: 0, bottom: 0 };
+        const DEFAULT_TOTAL_WIDTH = 50;
+
+        function cloneReferencePointsDefaults() {
+            return DEFAULT_REFERENCE_POINTS.map(point => ({ ...point, element: null }));
+        }
+
+        function cloneBoundaryLineDefaults() {
+            return DEFAULT_BOUNDARY_LINES.map(line => ({ ...line, element: null }));
+        }
+
         // State management
         const state = {
             imageLoaded: false,
@@ -715,26 +738,20 @@
             lockAspectRatio: true,
             lockedAspectRatio: null,
             containerBounds: { left: 0, top: 0, width: 0, height: 0 },
-            borderBounds: { left: 0, top: 0, right: 0, bottom: 0 },
-            referencePoints: [
-                { id: 'A', x: 0.164, temp: 100, element: null },  // 8.2 cm / 50 cm
-                { id: 'B', x: 0.5, temp: 125, element: null },    // 25 cm / 50 cm (middle)
-                { id: 'C', x: 0.835, temp: 180, element: null }   // 41.75 cm / 50 cm
-            ],
-            boundaryLines: [
-                { id: '1', x: 0.25, element: null },
-                { id: '2', x: 0.5, element: null },
-                { id: '3', x: 0.75, element: null }
-            ],
+            borderBounds: { ...DEFAULT_BORDER_BOUNDS },
+            referencePoints: cloneReferencePointsDefaults(),
+            boundaryLines: cloneBoundaryLineDefaults(),
+            imageSize: { width: null, height: null },
             dragging: null,
             draggingBorder: null,
             draggingVisibleZone: false,
             visibleZoneDragStart: null,
             editingTemp: null,
-            totalWidth: 50 // Total width in cm
+            totalWidth: DEFAULT_TOTAL_WIDTH // Total width in cm
         };
 
         const MIN_VISIBLE_SIZE = 50;
+        let persistSettingsTimer = null;
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -752,7 +769,9 @@
             setupTooltip();
             setupImageRotation();
             setupExport();
+            setupResetSettingsButton();
             setupDownloadLink();
+            loadSettingsFromStorage();
         });
 
         // Image upload handler
@@ -769,10 +788,10 @@
                             state.rotatedImageCache = {};
                             state.originalImageIsPortrait = uploadedImage.naturalHeight > uploadedImage.naturalWidth;
                             state.imageRotation = 0;
-                            state.imageElement.style.width = '';
-                            state.imageElement.style.height = '';
+                            state.imageElement.style.width = state.imageSize.width ? `${state.imageSize.width}px` : '';
+                            state.imageElement.style.height = state.imageSize.height ? `${state.imageSize.height}px` : '';
                             updateRotateButton();
-                            loadImageIntoVisualizer(state.originalImageSrc, true);
+                            loadImageIntoVisualizer(state.originalImageSrc, false);
                         };
                         uploadedImage.src = event.target.result;
                     };
@@ -824,6 +843,7 @@
                 updateImageSizeInputValues();
 
                 document.getElementById('exportBtn').style.display = 'inline-block';
+                document.getElementById('resetAllSettingsBtn').style.display = 'inline-flex';
                 updateRotateButton();
             };
 
@@ -1129,6 +1149,7 @@
             updateAllLines();
             updateBorderInputValues();
             updatePositionInputValues();
+            queuePersistSettings();
         }
 
         function getCurrentVisibleDimensions(imgWidth, imgHeight, bounds = state.borderBounds) {
@@ -1504,6 +1525,7 @@
             createBoundaryLines();
             renderGreenLineControls();
             updateAllLines();
+            queuePersistSettings();
         }
 
         function removeBoundaryLine(lineId) {
@@ -1517,6 +1539,7 @@
             createBoundaryLines();
             renderGreenLineControls();
             updateAllLines();
+            queuePersistSettings();
         }
 
         // Handle line dragging
@@ -1588,6 +1611,7 @@
             state.dragging = null;
             document.removeEventListener('mousemove', handleLineDrag);
             document.removeEventListener('mouseup', stopLineDrag);
+            queuePersistSettings();
         }
 
         // Edit temperature
@@ -1685,6 +1709,7 @@
             
             // Update green line temperature inputs
             updateGreenLineInputValues();
+            queuePersistSettings();
         }
 
         // Setup temperature inputs
@@ -1696,6 +1721,7 @@
                     input.addEventListener('input', (e) => {
                         point.temp = parseFloat(e.target.value) || 0;
                         updateAllLines();
+                        queuePersistSettings();
                     });
                 }
             });
@@ -1736,6 +1762,7 @@
                     state.totalWidth = newWidth;
                     // Recalculate positions based on current distances
                     updatePositionsFromDistances();
+                    queuePersistSettings();
                 }
             });
 
@@ -1745,6 +1772,7 @@
                 if (state.totalWidth > 0) {
                     state.referencePoints[0].x = cmToRelative(dist);
                     updateAllLines();
+                    queuePersistSettings();
                 }
             });
 
@@ -1754,6 +1782,7 @@
                 if (state.totalWidth > 0) {
                     state.referencePoints[1].x = cmToRelative(dist);
                     updateAllLines();
+                    queuePersistSettings();
                 }
             });
 
@@ -1763,6 +1792,7 @@
                 if (state.totalWidth > 0) {
                     state.referencePoints[2].x = cmToRelative(dist);
                     updateAllLines();
+                    queuePersistSettings();
                 }
             });
         }
@@ -1812,10 +1842,12 @@
 
                 if (width > 0) {
                     state.imageElement.style.width = `${width}px`;
+                    state.imageSize.width = width;
                 }
 
                 if (height > 0) {
                     state.imageElement.style.height = `${height}px`;
+                    state.imageSize.height = height;
                 }
 
                 if (state.lockAspectRatio) {
@@ -1824,6 +1856,7 @@
 
                 refreshBorderLayout();
                 updateImageSizeInputValues();
+                queuePersistSettings();
             }
 
             imageWidthInput.addEventListener('input', applyImageSizeFromInputs);
@@ -1995,6 +2028,7 @@
                 if (state.lockAspectRatio) {
                     syncLockedAspectRatio();
                 }
+                queuePersistSettings();
             });
 
             resetBtn.addEventListener('click', () => {
@@ -2003,6 +2037,7 @@
                     syncLockedAspectRatio();
                 }
                 refreshBorderLayout();
+                queuePersistSettings();
             });
         }
 
@@ -2034,6 +2069,11 @@
             exportBtn.addEventListener('click', exportImage);
         }
 
+        function setupResetSettingsButton() {
+            const resetBtn = document.getElementById('resetAllSettingsBtn');
+            resetBtn.addEventListener('click', resetSettingsKeepImage);
+        }
+
         function setupDownloadLink() {
             const downloadLink = document.getElementById('downloadToolLink');
             if (!downloadLink) return;
@@ -2045,6 +2085,131 @@
             const fileName = currentUrl.pathname.split('/').pop() || 'temperature-visualizer.html';
             downloadLink.href = currentUrl.toString();
             downloadLink.download = fileName;
+        }
+
+        function getSerializableSettings() {
+            return {
+                borderBounds: { ...state.borderBounds },
+                lockAspectRatio: state.lockAspectRatio,
+                totalWidth: state.totalWidth,
+                imageSize: { ...state.imageSize },
+                referencePoints: state.referencePoints.map(point => ({
+                    id: point.id,
+                    x: point.x,
+                    temp: point.temp
+                })),
+                boundaryLines: state.boundaryLines.map(line => ({
+                    id: line.id,
+                    x: line.x
+                }))
+            };
+        }
+
+        function queuePersistSettings() {
+            clearTimeout(persistSettingsTimer);
+            persistSettingsTimer = setTimeout(persistSettings, 120);
+        }
+
+        function persistSettings() {
+            try {
+                localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(getSerializableSettings()));
+            } catch (error) {
+                console.warn('Failed to persist settings:', error);
+            }
+        }
+
+        function loadSettingsFromStorage() {
+            let savedSettings = null;
+            try {
+                savedSettings = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || 'null');
+            } catch (error) {
+                console.warn('Failed to parse settings:', error);
+            }
+
+            if (!savedSettings || typeof savedSettings !== 'object') return;
+
+            if (savedSettings.borderBounds) {
+                state.borderBounds = {
+                    left: Number(savedSettings.borderBounds.left) || 0,
+                    top: Number(savedSettings.borderBounds.top) || 0,
+                    right: Number(savedSettings.borderBounds.right) || 0,
+                    bottom: Number(savedSettings.borderBounds.bottom) || 0
+                };
+            }
+
+            if (typeof savedSettings.lockAspectRatio === 'boolean') {
+                state.lockAspectRatio = savedSettings.lockAspectRatio;
+                document.getElementById('lockAspectRatio').checked = state.lockAspectRatio;
+            }
+
+            if (typeof savedSettings.totalWidth === 'number' && savedSettings.totalWidth > 0) {
+                state.totalWidth = savedSettings.totalWidth;
+                document.getElementById('totalWidth').value = state.totalWidth.toFixed(1);
+            }
+
+            if (savedSettings.imageSize && typeof savedSettings.imageSize === 'object') {
+                const width = Number(savedSettings.imageSize.width);
+                const height = Number(savedSettings.imageSize.height);
+                state.imageSize = {
+                    width: Number.isFinite(width) && width > 0 ? width : null,
+                    height: Number.isFinite(height) && height > 0 ? height : null
+                };
+            }
+
+            if (Array.isArray(savedSettings.referencePoints) && savedSettings.referencePoints.length >= 3) {
+                state.referencePoints = savedSettings.referencePoints.slice(0, 3).map((point, index) => ({
+                    id: ['A', 'B', 'C'][index],
+                    x: Math.max(0, Math.min(1, Number(point.x) || 0)),
+                    temp: Number(point.temp) || 0,
+                    element: null
+                }));
+            }
+
+            if (Array.isArray(savedSettings.boundaryLines)) {
+                state.boundaryLines = savedSettings.boundaryLines.map(line => ({
+                    id: String(line.id || ''),
+                    x: Math.max(0, Math.min(1, Number(line.x) || 0)),
+                    element: null
+                }));
+                renumberBoundaryLines();
+            }
+
+            document.getElementById('tempA').value = state.referencePoints[0].temp;
+            document.getElementById('tempB').value = state.referencePoints[1].temp;
+            document.getElementById('tempC').value = state.referencePoints[2].temp;
+            renderGreenLineControls();
+        }
+
+        function resetSettingsKeepImage() {
+            state.borderBounds = { ...DEFAULT_BORDER_BOUNDS };
+            state.lockAspectRatio = true;
+            state.lockedAspectRatio = null;
+            state.totalWidth = DEFAULT_TOTAL_WIDTH;
+            state.referencePoints = cloneReferencePointsDefaults();
+            state.boundaryLines = cloneBoundaryLineDefaults();
+            state.imageSize = { width: null, height: null };
+
+            document.getElementById('lockAspectRatio').checked = true;
+            document.getElementById('tempA').value = state.referencePoints[0].temp;
+            document.getElementById('tempB').value = state.referencePoints[1].temp;
+            document.getElementById('tempC').value = state.referencePoints[2].temp;
+            document.getElementById('totalWidth').value = state.totalWidth.toFixed(1);
+
+            if (state.imageLoaded) {
+                state.imageElement.style.width = '';
+                state.imageElement.style.height = '';
+                createReferenceLines();
+                createBoundaryLines();
+                renderGreenLineControls();
+                refreshBorderLayout();
+                updateImageSizeInputValues();
+            } else {
+                updateBorderInputValues();
+                updatePositionInputValues();
+            }
+
+            clearTimeout(persistSettingsTimer);
+            persistSettings();
         }
 
         // Export image with green lines and temperatures
