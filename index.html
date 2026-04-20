@@ -199,7 +199,7 @@
 
         .line-control-row {
             display: grid;
-            grid-template-columns: minmax(120px, 1fr) 120px auto;
+            grid-template-columns: minmax(90px, 1fr) 120px 120px auto;
             gap: 10px;
             align-items: center;
         }
@@ -581,15 +581,15 @@
         <div class="controls-panel">
             <div class="control-group">
                 <label>A Temperature</label>
-                <input type="number" id="tempA" value="100" step="0.1">
+                <input type="number" id="tempA" value="100" step="1">
             </div>
             <div class="control-group">
                 <label>B Temperature</label>
-                <input type="number" id="tempB" value="125" step="0.1">
+                <input type="number" id="tempB" value="125" step="1">
             </div>
             <div class="control-group">
                 <label>C Temperature</label>
-                <input type="number" id="tempC" value="180" step="0.1">
+                <input type="number" id="tempC" value="180" step="1">
             </div>
         </div>
 
@@ -711,9 +711,9 @@
             { id: 'C', x: 0.835, temp: 180 }
         ];
         const DEFAULT_BOUNDARY_LINES = [
-            { id: '1', x: 0.25 },
-            { id: '2', x: 0.5 },
-            { id: '3', x: 0.75 }
+            { id: '1', x: 0.25, displayTemp: null },
+            { id: '2', x: 0.5, displayTemp: null },
+            { id: '3', x: 0.75, displayTemp: null }
         ];
         const DEFAULT_BORDER_BOUNDS = { left: 0, top: 0, right: 0, bottom: 0 };
         const DEFAULT_TOTAL_WIDTH = 50;
@@ -1389,17 +1389,17 @@
                 const input = document.createElement('input');
                 input.type = 'number';
                 input.value = point.temp;
-                input.step = '0.1';
+                input.step = '1';
                 input.addEventListener('blur', () => {
-                    point.temp = parseFloat(input.value) || 0;
+                    const roundedTemp = applyReferenceTemperature(point.id, input.value);
+                    input.value = roundedTemp;
                     tempInput.style.display = 'none';
-                    updateAllLines();
                 });
                 input.addEventListener('keypress', (e) => {
                     if (e.key === 'Enter') {
-                        point.temp = parseFloat(input.value) || 0;
+                        const roundedTemp = applyReferenceTemperature(point.id, input.value);
+                        input.value = roundedTemp;
                         tempInput.style.display = 'none';
-                        updateAllLines();
                     }
                 });
                 tempInput.appendChild(input);
@@ -1518,6 +1518,7 @@
             state.boundaryLines.push({
                 id: '',
                 x: getNewBoundaryLineX(),
+                displayTemp: null,
                 element: null
             });
 
@@ -1582,7 +1583,7 @@
                     const input = document.getElementById(`temp${line.id}`);
                     if (input) {
                         const currentTemp = interpolateTemperature(clampedX);
-                        input.value = currentTemp.toFixed(1);
+                        input.value = roundTemperature(currentTemp);
                     }
                 }
             }
@@ -1674,10 +1675,10 @@
             const line = state.boundaryLines.find(l => l.id === lineId);
             if (!line) return;
 
-            const temp = interpolateTemperature(line.x);
+            const temp = getBoundaryLineVisualTemperature(line);
             const tempDisplay = document.getElementById(`temp-${lineId}`);
             if (tempDisplay) {
-                tempDisplay.textContent = Math.round(temp) + '°C';
+                tempDisplay.textContent = formatTemperatureLabel(temp);
             }
         }
 
@@ -1712,16 +1713,22 @@
             queuePersistSettings();
         }
 
+        function getReferencePointById(pointId) {
+            return state.referencePoints.find(point => point.id === pointId) || null;
+        }
+
         // Setup temperature inputs
         function setupTemperatureInputs() {
-            state.referencePoints.forEach(point => {
-                const input = document.getElementById(`temp${point.id}`);
+            ['A', 'B', 'C'].forEach(pointId => {
+                const input = document.getElementById(`temp${pointId}`);
                 if (input) {
-                    input.value = point.temp;
+                    const point = getReferencePointById(pointId);
+                    if (point) {
+                        input.value = point.temp;
+                    }
                     input.addEventListener('input', (e) => {
-                        point.temp = parseFloat(e.target.value) || 0;
-                        updateAllLines();
-                        queuePersistSettings();
+                        const roundedTemp = applyReferenceTemperature(pointId, e.target.value);
+                        e.target.value = roundedTemp;
                     });
                 }
             });
@@ -1870,23 +1877,24 @@
             }
 
             const sortedPoints = [...state.referencePoints].sort((a, b) => a.x - b.x);
-            const firstPoint = sortedPoints[0];
-            const lastPoint = sortedPoints[sortedPoints.length - 1];
-
-            // If target temp is less than or equal to first point temp, use first position
-            if (targetTemp <= firstPoint.temp) {
-                return firstPoint.x;
-            }
-
-            // If target temp is greater than or equal to last point temp, use last position
-            if (targetTemp >= lastPoint.temp) {
-                return lastPoint.x;
-            }
+            let nearestPoint = sortedPoints[0];
+            let nearestDiff = Math.abs(targetTemp - nearestPoint.temp);
 
             // Find the segment where this temperature would occur
             for (let i = 0; i < sortedPoints.length - 1; i++) {
                 const point1 = sortedPoints[i];
                 const point2 = sortedPoints[i + 1];
+                const diff1 = Math.abs(targetTemp - point1.temp);
+                if (diff1 < nearestDiff) {
+                    nearestDiff = diff1;
+                    nearestPoint = point1;
+                }
+
+                const diff2 = Math.abs(targetTemp - point2.temp);
+                if (diff2 < nearestDiff) {
+                    nearestDiff = diff2;
+                    nearestPoint = point2;
+                }
 
                 // Check if target temp is within this segment
                 const minTemp = Math.min(point1.temp, point2.temp);
@@ -1905,8 +1913,51 @@
                 }
             }
 
-            // Fallback to middle position
-            return 0.5;
+            // Fallback to nearest reference point when no segment contains target temp.
+            return nearestPoint.x;
+        }
+
+        function captureBoundaryLineTemperatures() {
+            return state.boundaryLines.map(line => ({
+                id: line.id,
+                temp: roundTemperature(interpolateTemperature(line.x))
+            }));
+        }
+
+        function repositionBoundaryLinesForTemperatures(lineTemperatures) {
+            lineTemperatures.forEach(({ id, temp }) => {
+                const line = state.boundaryLines.find(boundaryLine => boundaryLine.id === id);
+                if (!line) return;
+                line.x = findPositionForTemperature(temp);
+            });
+        }
+
+        function getBoundaryLineVisualTemperature(line) {
+            if (Number.isFinite(line.displayTemp)) {
+                return roundTemperature(line.displayTemp);
+            }
+
+            return roundTemperature(interpolateTemperature(line.x));
+        }
+
+        function roundTemperature(temp) {
+            return Math.round(Number(temp) || 0);
+        }
+
+        function formatTemperatureLabel(temp) {
+            return `${roundTemperature(temp)}°C`;
+        }
+
+        function applyReferenceTemperature(pointId, tempValue) {
+            const point = getReferencePointById(pointId);
+            if (!point) return 0;
+
+            const previousBoundaryTemps = captureBoundaryLineTemperatures();
+            const parsedValue = parseFloat(tempValue);
+            point.temp = Number.isFinite(parsedValue) ? roundTemperature(parsedValue) : 0;
+            repositionBoundaryLinesForTemperatures(previousBoundaryTemps);
+            updateAllLines();
+            return point.temp;
         }
 
         // Setup green line temperature controls
@@ -1931,19 +1982,33 @@
                 const row = document.createElement('div');
                 row.className = 'line-control-row';
 
-                const label = document.createElement('div');
-                label.className = 'line-control-label';
-                label.textContent = `Line ${line.id}`;
+                const idLabel = document.createElement('div');
+                idLabel.className = 'line-control-label';
+                idLabel.textContent = `Line ${line.id}`;
+
+                const displayTempInput = document.createElement('input');
+                displayTempInput.type = 'number';
+                displayTempInput.step = '1';
+                displayTempInput.placeholder = 'Visual °C';
+                displayTempInput.value = Number.isFinite(line.displayTemp) ? line.displayTemp : '';
+                displayTempInput.addEventListener('input', (e) => {
+                    const nextValue = parseFloat(e.target.value);
+                    line.displayTemp = Number.isFinite(nextValue) ? roundTemperature(nextValue) : null;
+                    displayTempInput.value = Number.isFinite(nextValue) ? line.displayTemp : '';
+                    updateBoundaryLineTemperature(line.id);
+                    queuePersistSettings();
+                });
 
                 const input = document.createElement('input');
                 input.type = 'number';
                 input.id = `temp${line.id}`;
-                input.step = '0.1';
-                input.value = interpolateTemperature(line.x).toFixed(1);
+                input.step = '1';
+                input.placeholder = 'Computed °C';
+                input.value = roundTemperature(interpolateTemperature(line.x));
                 input.addEventListener('input', (e) => {
                     const targetTemp = parseFloat(e.target.value);
                     if (!isNaN(targetTemp)) {
-                        line.x = findPositionForTemperature(targetTemp);
+                        line.x = findPositionForTemperature(roundTemperature(targetTemp));
                         updateAllLines();
                     }
                 });
@@ -1954,7 +2019,8 @@
                 removeButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i><span>Remove</span>';
                 removeButton.addEventListener('click', () => removeBoundaryLine(line.id));
 
-                row.appendChild(label);
+                row.appendChild(idLabel);
+                row.appendChild(displayTempInput);
                 row.appendChild(input);
                 row.appendChild(removeButton);
                 container.appendChild(row);
@@ -1969,7 +2035,7 @@
                 if (input) {
                     // Show the current interpolated temperature
                     const currentTemp = interpolateTemperature(line.x);
-                    input.value = currentTemp.toFixed(1);
+                    input.value = roundTemperature(currentTemp);
                 }
             });
         }
@@ -2050,9 +2116,14 @@
             const line = state.boundaryLines.find(l => l.id === lineId);
             if (!line) return;
 
-            const temp = interpolateTemperature(line.x);
+            const computedTemp = interpolateTemperature(line.x);
+            const visualTemp = getBoundaryLineVisualTemperature(line);
             const tooltip = document.getElementById('tooltip');
-            tooltip.textContent = `${lineId}: ${temp.toFixed(2)}°C`;
+            if (Number.isFinite(line.displayTemp)) {
+                tooltip.textContent = `Line ${line.id}: ${formatTemperatureLabel(visualTemp)} (computed ${formatTemperatureLabel(computedTemp)})`;
+            } else {
+                tooltip.textContent = `Line ${line.id}: ${formatTemperatureLabel(computedTemp)}`;
+            }
             tooltip.style.display = 'block';
             tooltip.style.left = (e.clientX + 10) + 'px';
             tooltip.style.top = (e.clientY + 10) + 'px';
@@ -2100,6 +2171,7 @@
                 })),
                 boundaryLines: state.boundaryLines.map(line => ({
                     id: line.id,
+                    displayTemp: Number.isFinite(line.displayTemp) ? roundTemperature(line.displayTemp) : null,
                     x: line.x
                 }))
             };
@@ -2160,7 +2232,7 @@
                 state.referencePoints = savedSettings.referencePoints.slice(0, 3).map((point, index) => ({
                     id: ['A', 'B', 'C'][index],
                     x: Math.max(0, Math.min(1, Number(point.x) || 0)),
-                    temp: Number(point.temp) || 0,
+                    temp: roundTemperature(point.temp),
                     element: null
                 }));
             }
@@ -2168,6 +2240,7 @@
             if (Array.isArray(savedSettings.boundaryLines)) {
                 state.boundaryLines = savedSettings.boundaryLines.map(line => ({
                     id: String(line.id || ''),
+                    displayTemp: Number.isFinite(Number(line.displayTemp)) ? roundTemperature(line.displayTemp) : null,
                     x: Math.max(0, Math.min(1, Number(line.x) || 0)),
                     element: null
                 }));
@@ -2261,7 +2334,7 @@
             state.boundaryLines.forEach(line => {
                 // Calculate line position in canvas coordinates
                 const lineX = line.x * visibleWidth;
-                const temp = interpolateTemperature(line.x);
+                const temp = getBoundaryLineVisualTemperature(line);
 
                 // Draw red line (formerly green)
                 ctx.strokeStyle = '#ff4444';
@@ -2273,7 +2346,7 @@
                 ctx.stroke();
 
                 // Draw temperature label background (only temperature, no line ID)
-                const labelText = `${Math.round(temp)}°C`;
+                const labelText = formatTemperatureLabel(temp);
                 ctx.font = 'bold 32px Arial';
                 const textMetrics = ctx.measureText(labelText);
                 const textWidth = textMetrics.width;
